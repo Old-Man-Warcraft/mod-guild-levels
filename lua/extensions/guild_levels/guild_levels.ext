@@ -1,0 +1,30 @@
+-- mod-guild-levels — ALE / Eluna extension (loaded as .ext before ordinary scripts).
+-- Optional AIO: if your server packages Rochet2 AIO, register handlers here.
+-- See modules/mod-guild-levels/README.md for client add-on expectations.
+
+local PLAYER_EVENT_ON_LOGIN = 3
+
+local function GuildLevelsOnLogin(_event, player)
+    if not player then
+        return
+    end
+    local gid = player:GetGuildId()
+    if gid and gid ~= 0 then
+        player:SendBroadcastMessage(
+            "|cff00ccff[Guild Levels]|r Install the |cffffffffGuildLevels|r client add-on (see mod-guild-levels/client_addon) or use AIO for extra UI.")
+    end
+end
+
+local ok, err = pcall(function()
+    RegisterPlayerEvent(PLAYER_EVENT_ON_LOGIN, GuildLevelsOnLogin)
+end)
+
+if not ok then
+    print("[mod-guild-levels] Could not RegisterPlayerEvent: " .. tostring(err))
+end
+
+if AIO then
+    print("[mod-guild-levels] AIO global detected — extend this file with AIO.Handle / AddAddon calls.")
+else
+    print("[mod-guild-levels] Server Lua extension loaded (no AIO global).")
+end

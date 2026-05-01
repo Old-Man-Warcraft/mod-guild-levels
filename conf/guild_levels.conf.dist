@@ -1,0 +1,33 @@
+#
+# mod-guild-levels — guild XP, levels, and Cata-inspired perks
+# Copy to guild_levels.conf beside worldserver.conf and reference it from worldserver.conf.
+#
+
+GuildLevels.Enable = 1
+
+# Push progression to the GuildLevels client add-on via whispered LANG_ADDON packets.
+GuildLevels.AddonSync = 1
+
+# Fraction of player XP (kill path) converted to guild XP (0.10 = 10%).
+GuildLevels.XpFromKillPlayerXpPct = 0.08
+
+# Fraction of quest / DF-quest XP granted as guild XP.
+GuildLevels.XpFromQuestPlayerXpPct = 0.06
+
+# Flat guild XP for exploration discoveries.
+GuildLevels.XpExploreFlat = 35
+
+# Flat guild XP per honourable creature kill (in addition to kill-XP share).
+GuildLevels.XpKillBonusFlat = 8
+
+# Daily / weekly guild XP caps (0 = unlimited).
+GuildLevels.DailyXpCap = 6200000
+GuildLevels.WeeklyXpCap = 0
+
+# Cash Flow: fraction of looted enemy money deposited into the guild bank (rank 1 / rank 2).
+GuildLevels.CashFlowLootPct1 = 0.05
+GuildLevels.CashFlowLootPct2 = 0.10
+
+# Mount speed perk: spell id to cast on login while in a qualifying guild (0 = disabled).
+# Default 80000011 is added by pending_db_world/*guild_levels_mount_perk_spell.sql (reload spell_dbc).
+GuildLevels.MountSpeedSpellId = 80000011
