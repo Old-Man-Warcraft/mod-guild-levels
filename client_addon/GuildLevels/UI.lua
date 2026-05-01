@@ -15,7 +15,7 @@ local perkContent
 local PERKS = {
     { lv = 2,  name = "Fast Track (rank 1)",  desc = "+5% experience from monsters and quests." },
     { lv = 4,  name = "Fast Track (rank 2)",  desc = "Additional +5% experience." },
-    { lv = 5,  name = "Mount Up",             desc = "Mount speed perk (server spell if configured)." },
+    { lv = 5,  name = "Mount Up",             desc = "Increases mounted movement speed by 10%." },
     { lv = 6,  name = "Mr. Popularity (r1)",  desc = "+5% reputation from monsters and quests." },
     { lv = 8,  name = "Cash Flow (rank 1)",   desc = "Guild bank receives 5% of looted enemy money." },
     { lv = 10, name = "Working Overtime",     desc = "10% chance for an extra profession skill gain." },
@@ -23,8 +23,8 @@ local PERKS = {
     { lv = 15, name = "Mr. Popularity (r2)",  desc = "Additional +5% reputation." },
     { lv = 16, name = "Reinforce",            desc = "Reduces death durability loss for equipped gear." },
     { lv = 18, name = "Honorable Mention",    desc = "Bonus honor from PvP kills." },
-    { lv = 20, name = "Mobile Banking",       desc = "Reserved — requires spell/content." },
-    { lv = 25, name = "Mass Resurrection",    desc = "Reserved — custom spell in world DB." },
+    { lv = 20, name = "Mobile Banking",       desc = "Grants a spell that summons a temporary guild bank." },
+    { lv = 25, name = "Mass Resurrection",    desc = "Grants a spell that resurrects nearby dead guild group members." },
 }
 
 local function FormatNum(n)

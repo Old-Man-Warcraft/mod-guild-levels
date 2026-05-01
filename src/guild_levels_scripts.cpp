@@ -13,7 +13,10 @@
 #include "Guild.h"
 #include "GuildMgr.h"
 #include "Log.h"
+#include "Object.h"
 #include "Player.h"
+#include "SpellScript.h"
+#include "SpellScriptLoader.h"
 #include "ScriptDefines/GuildScript.h"
 #include "ScriptDefines/PlayerScript.h"
 #include "ScriptDefines/WorldScript.h"
@@ -31,6 +34,9 @@
 namespace
 {
 using PlayerKey = ObjectGuid::LowType;
+
+constexpr float MASS_RESURRECTION_RADIUS = 100.0f;
+constexpr float MASS_RESURRECTION_HEALTH_PCT = 35.0f;
 
 std::unordered_map<PlayerKey, uint32> sPendingCashFlowLoot;
 std::unordered_map<PlayerKey, uint8> sPendingReinforceRestore;
@@ -222,6 +228,35 @@ void ApplyReinforceRestore(Player* player)
             player->DurabilityPointsLoss(item, -restorePoints);
     }
 }
+
+uint32 CountMassResurrectionTargets(Player* player)
+{
+    if (!player || !player->GetGuildId())
+        return 0;
+
+    Group const* group = player->GetGroup();
+    if (!group)
+        return 0;
+
+    uint32 count = 0;
+    uint32 const guildId = player->GetGuildId();
+    for (GroupReference const* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || member == player)
+            continue;
+
+        if (member->GetGuildId() != guildId || member->IsAlive())
+            continue;
+
+        if (member->GetMap() != player->GetMap() || !member->IsWithinDistInMap(player, MASS_RESURRECTION_RADIUS))
+            continue;
+
+        ++count;
+    }
+
+    return count;
+}
 } // namespace
 
 class GuildLevels_WorldScript : public WorldScript
@@ -269,7 +304,7 @@ public:
     {
         if (!player || !sGuildLevelsConfig->Enable())
             return;
-        sGuildLevelMgr->RefreshMountAura(player);
+        sGuildLevelMgr->RefreshPlayerPerks(player);
         if (sGuildLevelsConfig->AddonSync())
             GuildLevelsAddonComm::SendSnapshot(player);
     }
@@ -278,7 +313,7 @@ public:
     {
         if (!player)
             return;
-        sGuildLevelMgr->ClearGuildPerkAuras(player);
+        sGuildLevelMgr->ClearGuildPerks(player);
         if (sGuildLevelsConfig->AddonSync())
             GuildLevelsAddonComm::SendClear(player);
     }
@@ -424,9 +459,9 @@ public:
             return;
 
         if (player->GetGuildId())
-            sGuildLevelMgr->RefreshMountAura(player);
+            sGuildLevelMgr->RefreshPlayerPerks(player);
         else
-            sGuildLevelMgr->ClearGuildPerkAuras(player);
+            sGuildLevelMgr->ClearGuildPerks(player);
 
         if (sGuildLevelsConfig->AddonSync())
         {
@@ -498,9 +533,118 @@ public:
     }
 };
 
+class spell_guild_levels_mobile_banking : public SpellScript
+{
+    PrepareSpellScript(spell_guild_levels_mobile_banking);
+
+    SpellCastResult CheckCast()
+    {
+        Player* player = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
+        if (!player || !player->GetGuildId())
+            return SPELL_FAILED_CANT_DO_THAT_RIGHT_NOW;
+
+        if (player->IsInCombat())
+            return SPELL_FAILED_AFFECTING_COMBAT;
+
+        GuildProgressState st{};
+        if (!LoadGuildProgress(player, st) || !GuildPerks::HasMobileBanking(st.level))
+            return SPELL_FAILED_SPELL_UNAVAILABLE;
+
+        if (!sGuildLevelsConfig->MobileBankingGameObjectEntry())
+            return SPELL_FAILED_SPELL_UNAVAILABLE;
+
+        return SPELL_CAST_OK;
+    }
+
+    void HandleAfterCast()
+    {
+        Player* player = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
+        if (!player)
+            return;
+
+        float const distance = 2.5f;
+        float const x = player->GetPositionX() + distance * std::cos(player->GetOrientation());
+        float const y = player->GetPositionY() + distance * std::sin(player->GetOrientation());
+        float const z = player->GetPositionZ();
+        float const o = player->GetOrientation();
+
+        player->SummonGameObject(
+            sGuildLevelsConfig->MobileBankingGameObjectEntry(),
+            x, y, z, o,
+            0.0f, 0.0f, 0.0f, 0.0f,
+            sGuildLevelsConfig->MobileBankingDurationMs());
+    }
+
+    void Register() override
+    {
+        OnCheckCast += SpellCheckCastFn(spell_guild_levels_mobile_banking::CheckCast);
+        AfterCast += SpellCastFn(spell_guild_levels_mobile_banking::HandleAfterCast);
+    }
+};
+
+class spell_guild_levels_mass_resurrection : public SpellScript
+{
+    PrepareSpellScript(spell_guild_levels_mass_resurrection);
+
+    SpellCastResult CheckCast()
+    {
+        Player* player = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
+        if (!player || !player->GetGuildId())
+            return SPELL_FAILED_CANT_DO_THAT_RIGHT_NOW;
+
+        if (player->IsInCombat())
+            return SPELL_FAILED_AFFECTING_COMBAT;
+
+        GuildProgressState st{};
+        if (!LoadGuildProgress(player, st) || !GuildPerks::HasMassResurrection(st.level))
+            return SPELL_FAILED_SPELL_UNAVAILABLE;
+
+        if (!CountMassResurrectionTargets(player))
+            return SPELL_FAILED_NO_VALID_TARGETS;
+
+        return SPELL_CAST_OK;
+    }
+
+    void HandleAfterCast()
+    {
+        Player* player = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
+        if (!player || !player->GetGuildId())
+            return;
+
+        Group const* group = player->GetGroup();
+        if (!group)
+            return;
+
+        uint32 const guildId = player->GetGuildId();
+        for (GroupReference const* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (!member || member == player)
+                continue;
+
+            if (member->GetGuildId() != guildId || member->IsAlive())
+                continue;
+
+            if (member->GetMap() != player->GetMap() || !member->IsWithinDistInMap(player, MASS_RESURRECTION_RADIUS))
+                continue;
+
+            member->ResurrectPlayer(MASS_RESURRECTION_HEALTH_PCT / 100.0f, false);
+            member->SpawnCorpseBones();
+        }
+    }
+
+    void Register() override
+    {
+        OnCheckCast += SpellCheckCastFn(spell_guild_levels_mass_resurrection::CheckCast);
+        AfterCast += SpellCastFn(spell_guild_levels_mass_resurrection::HandleAfterCast);
+    }
+};
+
 void AddSC_guild_levels_scripts()
 {
     new GuildLevels_WorldScript();
     new GuildLevels_GuildScript();
     new GuildLevels_PlayerScript();
+    RegisterSpellScript(spell_guild_levels_mobile_banking);
+    RegisterSpellScript(spell_guild_levels_mass_resurrection);
 }

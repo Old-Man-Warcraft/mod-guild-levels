@@ -32,8 +32,9 @@ Current server-side perk coverage:
 - `Cash Flow` now deposits a percentage of looted enemy money into the guild bank.
 - `Reinforce` now reduces death durability loss instead of discounting repairs.
 - `Working Overtime` grants an extra profession skill gain on a subset of successful profession skill-ups.
-- `Mount Up` still depends on a configured spell entry.
-- `Mobile Banking` and `Mass Resurrection` still need WotLK-compatible spell/content data before they can be granted in-game.
+- `Mount Up` ships with a module-local custom spell and is cast automatically for qualifying members.
+- `Mobile Banking` is granted as a temporary spell and summons a temporary guild bank object.
+- `Mass Resurrection` is granted as a temporary spell and resurrects nearby dead guild group members.
 
 ## GM commands
 

@@ -28,6 +28,10 @@ void GuildLevelsConfig::Load(bool reload)
     _cash1 = sConfigMgr->GetOption<float>("GuildLevels.CashFlowLootPct1", 0.05f);
     _cash2 = sConfigMgr->GetOption<float>("GuildLevels.CashFlowLootPct2", 0.10f);
     _mountSpell = sConfigMgr->GetOption<uint32>("GuildLevels.MountSpeedSpellId", 80000011);
+    _mobileBankingSpell = sConfigMgr->GetOption<uint32>("GuildLevels.MobileBankingSpellId", 80000012);
+    _massResurrectionSpell = sConfigMgr->GetOption<uint32>("GuildLevels.MassResurrectionSpellId", 80000013);
+    _mobileBankingGameObject = sConfigMgr->GetOption<uint32>("GuildLevels.MobileBankingGameObjectEntry", 80000020);
+    _mobileBankingDurationMs = sConfigMgr->GetOption<uint32>("GuildLevels.MobileBankingDurationMs", 60000);
 
     if (_xpKillPct < 0.f)
         _xpKillPct = 0.f;
@@ -42,4 +46,7 @@ void GuildLevelsConfig::Load(bool reload)
         _cash2 = 0.f;
     else if (_cash2 > 1.f)
         _cash2 = 1.f;
+
+    if (_mobileBankingDurationMs < 1000)
+        _mobileBankingDurationMs = 1000;
 }

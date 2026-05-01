@@ -20,6 +20,21 @@ GuildLevelMgr* GuildLevelMgr::instance()
     return &inst;
 }
 
+void GuildLevelMgr::UpdateTemporarySpell(Player* player, uint32 spellId, bool shouldHave)
+{
+    if (!player || !spellId)
+        return;
+
+    if (!shouldHave || !sSpellMgr->GetSpellInfo(spellId))
+    {
+        player->removeSpell(spellId, SPEC_MASK_ALL, true);
+        return;
+    }
+
+    if (!player->HasSpell(spellId))
+        player->learnSpell(spellId, true);
+}
+
 void GuildLevelMgr::EnsureProgressRow(uint32 guildId)
 {
     if (!guildId)
@@ -222,7 +237,7 @@ void GuildLevelMgr::AddGuildXP(uint32 guildId, uint32 amount, Player const* /*co
         {
             void operator()(Player* member) const
             {
-                GuildLevelMgr::instance()->RefreshMountAura(member);
+                GuildLevelMgr::instance()->RefreshPlayerPerks(member);
             }
         } worker;
         guild->BroadcastWorker(worker);
@@ -252,7 +267,7 @@ void GuildLevelMgr::SetGuildXp(uint32 guildId, uint64 xp)
         {
             void operator()(Player* member) const
             {
-                GuildLevelMgr::instance()->RefreshMountAura(member);
+                GuildLevelMgr::instance()->RefreshPlayerPerks(member);
             }
         } worker;
         guild->BroadcastWorker(worker);
@@ -274,36 +289,41 @@ void GuildLevelMgr::SetGuildLevel(uint32 guildId, uint8 level)
     SetGuildXp(guildId, CumulativeXpForLevel(level));
 }
 
-void GuildLevelMgr::RefreshMountAura(Player* player)
+void GuildLevelMgr::RefreshPlayerPerks(Player* player)
 {
     if (!player)
         return;
 
-    uint32 const spellId = sGuildLevelsConfig->MountSpeedSpellId();
-    if (!spellId || !sSpellMgr->GetSpellInfo(spellId))
-        return;
+    ClearGuildPerks(player);
 
-    if (!player->GetGuildId())
+    if (!player->GetGuildId() || !sGuildLevelsConfig->Enable())
         return;
 
     GuildProgressState st{};
     if (!LoadProgress(player->GetGuildId(), st))
         return;
 
-    player->RemoveAurasDueToSpell(spellId);
+    uint32 const mountSpellId = sGuildLevelsConfig->MountSpeedSpellId();
+    if (mountSpellId && sSpellMgr->GetSpellInfo(mountSpellId)
+        && GuildPerks::HasMountSpeedPerk(st.level))
+        player->CastSpell(player, mountSpellId, true);
 
-    if (!GuildPerks::HasMountSpeedPerk(st.level))
-        return;
+    UpdateTemporarySpell(player, sGuildLevelsConfig->MobileBankingSpellId(),
+        GuildPerks::HasMobileBanking(st.level));
 
-    player->CastSpell(player, spellId, true);
+    UpdateTemporarySpell(player, sGuildLevelsConfig->MassResurrectionSpellId(),
+        GuildPerks::HasMassResurrection(st.level));
 }
 
-void GuildLevelMgr::ClearGuildPerkAuras(Player* player)
+void GuildLevelMgr::ClearGuildPerks(Player* player)
 {
     if (!player)
         return;
 
-    uint32 const spellId = sGuildLevelsConfig->MountSpeedSpellId();
-    if (spellId)
-        player->RemoveAurasDueToSpell(spellId);
+    uint32 const mountSpellId = sGuildLevelsConfig->MountSpeedSpellId();
+    if (mountSpellId)
+        player->RemoveAurasDueToSpell(mountSpellId);
+
+    UpdateTemporarySpell(player, sGuildLevelsConfig->MobileBankingSpellId(), false);
+    UpdateTemporarySpell(player, sGuildLevelsConfig->MassResurrectionSpellId(), false);
 }

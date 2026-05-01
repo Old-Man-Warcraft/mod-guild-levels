@@ -36,8 +36,8 @@ public:
     void SetGuildXp(uint32 guildId, uint64 xp);
     void SetGuildLevel(uint32 guildId, uint8 level);
 
-    void RefreshMountAura(Player* player);
-    void ClearGuildPerkAuras(Player* player);
+    void RefreshPlayerPerks(Player* player);
+    void ClearGuildPerks(Player* player);
 
     [[nodiscard]] static uint8 MaxGuildLevel();
     [[nodiscard]] static uint64 CumulativeXpForLevel(uint8 targetLevel);
@@ -49,6 +49,7 @@ private:
 
     [[nodiscard]] bool ApplyCalendarResets(GuildProgressState& st, uint32 dayIndex, uint32 weekIndex);
     void SaveProgress(uint32 guildId, GuildProgressState const& st);
+    void UpdateTemporarySpell(Player* player, uint32 spellId, bool shouldHave);
 
     std::unordered_map<uint32, GuildProgressState> _cache;
 };

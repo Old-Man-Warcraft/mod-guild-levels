@@ -29,5 +29,13 @@ GuildLevels.CashFlowLootPct1 = 0.05
 GuildLevels.CashFlowLootPct2 = 0.10
 
 # Mount speed perk: spell id to cast on login while in a qualifying guild (0 = disabled).
-# Default 80000011 is added by pending_db_world/*guild_levels_mount_perk_spell.sql (reload spell_dbc).
+# Default 80000011 is shipped by modules/mod-guild-levels/data/sql/world/.
 GuildLevels.MountSpeedSpellId = 80000011
+
+# Mobile Banking and Mass Resurrection are granted temporarily when unlocked.
+GuildLevels.MobileBankingSpellId = 80000012
+GuildLevels.MassResurrectionSpellId = 80000013
+
+# Mobile Banking summons a temporary guild bank object near the caster.
+GuildLevels.MobileBankingGameObjectEntry = 80000020
+GuildLevels.MobileBankingDurationMs = 60000

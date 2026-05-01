@@ -76,6 +76,16 @@ inline bool HasMountSpeedPerk(uint8 guildLevel)
     return guildLevel >= 5;
 }
 
+inline bool HasMobileBanking(uint8 guildLevel)
+{
+    return guildLevel >= 20;
+}
+
+inline bool HasMassResurrection(uint8 guildLevel)
+{
+    return guildLevel >= 25;
+}
+
 } // namespace GuildPerks
 
 #endif
