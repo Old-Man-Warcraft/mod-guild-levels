@@ -3,6 +3,7 @@
 GuildLevelsUI = GuildLevelsUI or {}
 
 local perkRows = {}
+local MAX_GUILD_LEVEL = 25
 
 local frame
 local title
@@ -113,13 +114,20 @@ function GuildLevelsUI.Toggle()
         frame:Hide()
     else
         frame:Show()
-        GuildLevelsUI.ApplyPayload(GuildLevelsSaved and GuildLevelsSaved.last or nil)
+        GuildLevelsUI.ApplyPayload(GuildLevelsUI.last)
     end
 end
 
 function GuildLevelsUI.ApplyPayload(data)
+    -- Keep snapshots in memory only. Account alts may belong to different guilds.
+    GuildLevelsUI.last = data
     BuildFrame()
     if not data then
+        title:SetText("Guild Levels")
+        for _, row in ipairs(perkRows) do
+            row:Hide()
+        end
+        perkContent:SetHeight(1)
         levelText:SetText("No guild progression (not in a guild or server disabled).")
         xpText:SetText("")
         bar:SetMinMaxValues(0, 1)
@@ -129,21 +137,18 @@ function GuildLevelsUI.ApplyPayload(data)
 
     title:SetText("Guild Levels — " .. (data.guildName ~= "" and data.guildName or "Guild"))
 
-    levelText:SetText(string.format("Level |cffffffff%d|r / 25   (guild id %u)", data.level, data.guildId))
+    levelText:SetText(string.format("Level |cffffffff%d|r / %d   (guild id %u)",
+        data.level, MAX_GUILD_LEVEL, data.guildId))
 
     local span = math.max(1, data.nextXp - data.prev)
     local seg = math.max(0, data.xp - data.prev)
-    local pct = seg / span
-    xpText:SetText(string.format(
-        "XP %s / %s in this level   (today %s / week %s)",
-        FormatNum(seg),
-        FormatNum(span),
-        FormatNum(data.today),
-        FormatNum(data.week)
-    ))
+    local capped = data.level >= MAX_GUILD_LEVEL
+    local progress = capped and "Maximum guild level" or
+        string.format("XP %s / %s in this level", FormatNum(seg), FormatNum(span))
+    xpText:SetText(string.format("%s   (today %s / week %s)", progress, FormatNum(data.today), FormatNum(data.week)))
 
     bar:SetMinMaxValues(0, 1)
-    bar:SetValue(math.min(1, math.max(0, pct)))
+    bar:SetValue(capped and 1 or math.min(1, seg / span))
 
     local y = 0
     for i = 1, #PERKS do

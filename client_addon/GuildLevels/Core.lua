@@ -7,8 +7,6 @@
 local ADDON_NAME = "GuildLevels"
 local MSG_PREFIX = "GuildLevels"
 
-GuildLevelsSaved = GuildLevelsSaved or {}
-
 local eventFrame = CreateFrame("Frame")
 eventFrame:RegisterEvent("ADDON_LOADED")
 eventFrame:RegisterEvent("PLAYER_LOGIN")
@@ -16,14 +14,24 @@ eventFrame:RegisterEvent("PLAYER_GUILD_UPDATE")
 eventFrame:RegisterEvent("CHAT_MSG_WHISPER")
 eventFrame:RegisterEvent("CHAT_MSG_ADDON")
 
-local function RegisterPrefixes()
-    RegisterAddonMessagePrefix(MSG_PREFIX)
-end
-
 local function RequestServerSync()
     if GetGuildInfo("player") then
         SendAddonMessage(MSG_PREFIX, "PULL", "GUILD")
+    elseif not IsInGuild() then
+        GuildLevelsUI.ApplyPayload(nil)
     end
+end
+
+local function IsSelf(sender)
+    local name = UnitName("player")
+    if not name or not sender then
+        return false
+    end
+    if sender == name then
+        return true
+    end
+    local character, realm = sender:match("^([^-]+)%-(.+)$")
+    return character == name and realm:gsub("%s", "") == GetRealmName():gsub("%s", "")
 end
 
 local function ParseStateLine(msg)
@@ -60,37 +68,32 @@ local function OnAddonPayload(msg)
         return
     end
     if msg == MSG_PREFIX .. "\tCLEAR" then
-        GuildLevelsSaved.last = nil
-        if GuildLevelsUI and GuildLevelsUI.ApplyPayload then
-            GuildLevelsUI.ApplyPayload(nil)
-        end
+        GuildLevelsUI.ApplyPayload(nil)
         return
     end
     local data = ParseStateLine(msg)
     if data then
-        GuildLevelsSaved.last = data
-        if GuildLevelsUI and GuildLevelsUI.ApplyPayload then
-            GuildLevelsUI.ApplyPayload(data)
-        end
+        GuildLevelsUI.ApplyPayload(data)
     end
 end
 
 eventFrame:SetScript("OnEvent", function(self, event, ...)
     if event == "ADDON_LOADED" then
         local name = ...
-        if name == ADDON_NAME then
-            RegisterPrefixes()
+        -- Wrath clients receive CHAT_MSG_ADDON without a prefix registration API.
+        if name == ADDON_NAME and type(RegisterAddonMessagePrefix) == "function" then
+            RegisterAddonMessagePrefix(MSG_PREFIX)
         end
-    elseif event == "PLAYER_LOGIN" then
-        RequestServerSync()
-    elseif event == "PLAYER_GUILD_UPDATE" then
+    elseif event == "PLAYER_LOGIN" or event == "PLAYER_GUILD_UPDATE" then
         RequestServerSync()
     elseif event == "CHAT_MSG_WHISPER" then
-        local msg = arg1
-        OnAddonPayload(msg)
+        local msg, sender = ...
+        if IsSelf(sender) then
+            OnAddonPayload(msg)
+        end
     elseif event == "CHAT_MSG_ADDON" then
-        local prefix, body = arg1, arg2
-        if prefix == MSG_PREFIX then
+        local prefix, body, channel, sender = ...
+        if prefix == MSG_PREFIX and channel == "WHISPER" and IsSelf(sender) then
             OnAddonPayload(MSG_PREFIX .. "\t" .. tostring(body or ""))
         end
     end

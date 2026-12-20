@@ -2,30 +2,31 @@
  * mod-guild-levels — World, Guild, and Player hooks.
  */
 
+#include "Creature.h"
+#include "DatabaseEnv.h"
+#include "Duration.h"
+#include "Group.h"
+#include "Guild.h"
 #include "GuildLevelMgr.h"
 #include "GuildLevelsAddonComm.h"
 #include "GuildLevelsConfig.h"
-#include "GuildPerks.h"
-
-#include "Creature.h"
-#include "DatabaseEnv.h"
-#include "Group.h"
-#include "Guild.h"
 #include "GuildMgr.h"
+#include "GuildPerks.h"
 #include "Log.h"
 #include "Object.h"
 #include "Player.h"
-#include "SpellScript.h"
-#include "SpellScriptLoader.h"
 #include "ScriptDefines/GuildScript.h"
 #include "ScriptDefines/PlayerScript.h"
 #include "ScriptDefines/WorldScript.h"
 #include "ScriptMgr.h"
-#include "SpellMgr.h"
 #include "SharedDefines.h"
+#include "SpellMgr.h"
+#include "SpellScript.h"
+#include "SpellScriptLoader.h"
 #include "World.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <string_view>
 #include <unordered_map>
@@ -568,11 +569,12 @@ class spell_guild_levels_mobile_banking : public SpellScript
         float const z = player->GetPositionZ();
         float const o = player->GetOrientation();
 
+        Milliseconds const duration{sGuildLevelsConfig->MobileBankingDurationMs()};
         player->SummonGameObject(
             sGuildLevelsConfig->MobileBankingGameObjectEntry(),
             x, y, z, o,
             0.0f, 0.0f, 0.0f, 0.0f,
-            sGuildLevelsConfig->MobileBankingDurationMs());
+            static_cast<uint32>(std::chrono::ceil<Seconds>(duration).count()));
     }
 
     void Register() override

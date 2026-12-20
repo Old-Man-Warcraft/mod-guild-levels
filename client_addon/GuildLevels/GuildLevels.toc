@@ -2,8 +2,7 @@
 ## Title: Guild Levels
 ## Notes: Companion to AzerothCore mod-guild-levels. Shows guild XP/level and perks. Syncs via whispered addon packets and optional guild PULL.
 ## Author: AzerothCore mod-guild-levels
-## Version: 1
-## SavedVariables: GuildLevelsSaved
+## Version: 1.1.0
 ## OptionalDeps: AIO
 ## LoadOnDemand: 0
 
